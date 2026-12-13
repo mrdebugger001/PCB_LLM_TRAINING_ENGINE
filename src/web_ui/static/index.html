@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCB Design AI Studio — DeepSeek QLoRA + KiCad Compiler</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --sidebar: #161b22;
+      --card: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #388bfd;
+      --green: #2ea043;
+      --red: #f85149;
+      --amber: #d29922;
+      --code-bg: #0b0e14;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 340px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: #21262d;
+      border: 1px solid var(--border);
+    }
+    .badge.ready { color: #3fb950; border-color: #2ea043; background: rgba(46, 160, 67, 0.12); }
+    .badge.loading { color: #d29922; border-color: #d29922; background: rgba(210, 153, 34, 0.12); }
+    .badge.error { color: #f85149; border-color: #f85149; background: rgba(248, 81, 73, 0.12); }
+    .sub-info { font-size: 11px; color: var(--muted); word-break: break-all; line-height: 1.4; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: #30363d; }
+    .sidebar-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preset-list { display: flex; flex-direction: column; gap: 6px; }
+    .preset-btn {
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); }
+    .files-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+    }
+    .file-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+    .file-name { font-size: 12px; font-weight: 600; margin-bottom: 3px; word-break: break-all; }
+    .file-path {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      word-break: break-all;
+      margin-bottom: 6px;
+    }
+    .file-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .topbar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+    }
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .msg {
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      border-radius: 10px;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .msg.user { background: #132238; border-color: #1f4b82; }
+    .msg-role {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .msg-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .compile-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #12171e;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 14px 24px;
+      background: var(--sidebar);
+    }
+    .composer-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 82px;
+      max-height: 220px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .composer-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    label.chk { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50;
+    }
+    .modal {
+      background: var(--sidebar); border: 1px solid var(--border); border-radius: 10px;
+      width: 100%; max-width: 880px; max-height: 85vh; display: flex; flex-direction: column;
+    }
+    .modal-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 14px 16px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <span>PCB Design AI Studio</span>
+        <span id="model-badge" class="badge loading">Loading...</span>
+      </div>
+      <div id="hw-info" class="sub-info">Checking GPU &amp; adapter status...</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">Demo Prompts</div>
+      <div class="preset-list">
+        <button class="preset-btn" onclick="loadPreset('ldo')">5V to 3.3V LDO Regulator (LM1117)</button>
+        <button class="preset-btn" onclick="loadPreset('sensor')">INA219 I2C Current Sensor Breakout</button>
+        <button class="preset-btn" onclick="loadPreset('filter')">1k / 100nF RC Low-Pass Filter</button>
+      </div>
+    </div>
+
+    <div class="files-scroll">
+      <div class="section-title">
+        <span>Desktop Files &amp; Compiled KiCad</span>
+        <button class="btn-ghost" onclick="refreshFiles()">Refresh</button>
+      </div>
+      <div id="files-list"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <strong>DeepSeek-R1-0528-Qwen3-8B + PCB QLoRA Adapter</strong>
+        <span class="sub-info" style="margin-left:10px;">Generates SKiDL &amp; compiles KiCad Schematic (.kicad_sch), Netlist (.net), and PCB Layout (.kicad_pcb)</span>
+      </div>
+      <button class="btn-ghost" onclick="clearChat()">New Chat</button>
+    </div>
+
+    <div id="chat-stream" class="chat-stream">
+      <div class="msg">
+        <div class="msg-role"><span>System</span></div>
+        <div style="font-size:13px; line-height:1.5;">
+          Enter a circuit prompt below (or select a Demo Prompt on the left). Every generation saves a SKiDL <code>.py</code> file on your desktop and compiles a full KiCad 10 project: <code>.kicad_sch</code> (schematic + ERC), <code>.net</code> (netlist), <code>.kicad_pcb</code> (2-layer layout + DRC), and <code>.kicad_pro</code>.
+        </div>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-inner">
+        <textarea id="prompt-input" placeholder="Describe your circuit (Requirements + CircuitSpec + Verified Components)..."></textarea>
+        <div class="composer-controls">
+          <div style="display:flex; gap:14px; align-items:center;">
+            <label class="chk"><input type="checkbox" id="auto-compile" checked /> Auto-compile to KiCad (.kicad_sch + .net + .kicad_pcb)</label>
+            <label class="chk">Max tokens: <input type="number" id="max-tokens" value="512" min="64" max="1536" style="width:68px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:4px;padding:2px 6px;" /></label>
+          </div>
+          <button id="send-btn" class="btn" onclick="sendPrompt()">Generate SKiDL</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <strong id="modal-title" style="font-size:13px;word-break:break-all;">File Viewer</strong>
+        <button class="btn-ghost" onclick="closeModal()">Close</button>
+      </div>
+      <div class="modal-body">
+        <pre id="modal-content"></pre>
+      </div>
+    </div>
+  </div>
+
+<script>
+const PRESETS = {
+  ldo: `Requirements: Design a voltage regulator circuit '5V to 3.3V LDO' operating on power rails [VIN_5V, VOUT_3V3, GND] using verified components: U1 (LM1117IMPX-5.0/NOPB, Regulator_Linear:AMS1117-3.3, pins 1=GND 2=VOUT 3=VIN), C1 (GRM188R71H103KA01D, Device:C, pins 1,2), C2 (CL21A106KOQNNNE, Device:C, pins 1,2). Connect VIN_5V to U1[3], C1[1]; VOUT_3V3 to U1[2], C2[1]; GND to U1[1], C1[2], C2[2].
+CircuitSpec: {"domain": "voltage_regulator", "supply_voltages": ["VIN_5V", "VOUT_3V3"], "interfaces": [], "functional_blocks": ["ldo_regulator", "decoupling"], "constraints": {}}
+Verified Components: [{"ref": "U1", "mpn": "LM1117IMPX-5.0/NOPB", "kicad_symbol": "Regulator_Linear:AMS1117-3.3", "pins": {"1": "GND", "2": "VOUT", "3": "VIN"}, "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2"}, {"ref": "C1", "mpn": "GRM188R71H103KA01D", "kicad_symbol": "Device:C", "pins": ["1", "2"], "footprint": "Capacitor_SMD:C_0603_1608Metric"}, {"ref": "C2", "mpn": "CL21A106KOQNNNE", "kicad_symbol": "Device:C", "pins": ["1", "2"], "footprint": "Capacitor_SMD:C_0805_2012Metric"}]`,
+  sensor: `Requirements: Design a sensor breakout circuit 'INA219 I2C Monitor' operating on power rails [VCC_3V3, GND] using verified components: U1 (INA219AIDCNR, Sensor_Current:INA219AxD, SOT-23-8), C1 (GRM188R71H104KA93D, Device:C), R1 (RC0603FR-074K7L, Device:R), R2 (RC0603FR-074K7L, Device:R), J1 (Conn_01x04_Pin, Connector_Generic:Conn_01x04_Pin).
+CircuitSpec: {"domain": "sensor_breakout", "supply_voltages": ["VCC_3V3"], "interfaces": ["I2C"], "functional_blocks": ["sensor_ic", "i2c_pullups", "decoupling"], "constraints": {}}
+Verified Components: [{"ref": "U1", "mpn": "INA219AIDCNR", "value": "INA219AIDCNR", "package": "SOT-23-8", "footprint": "Package_TO_SOT_SMD:SOT-23-8"}, {"ref": "C1", "mpn": "GRM188R71H104KA93D", "value": "100nF", "package": "0603", "footprint": "Capacitor_SMD:C_0603_1608Metric"}, {"ref": "R1", "mpn": "RC0603FR-074K7L", "value": "4.7k", "package": "0603", "footprint": "Resistor_SMD:R_0603_1608Metric"}, {"ref": "R2", "mpn": "RC0603FR-074K7L", "value": "4.7k", "package": "0603", "footprint": "Resistor_SMD:R_0603_1608Metric"}, {"ref": "J1", "mpn": "PinHeader_1x04_P2.54mm", "value": "I2C_HDR", "package": "ThroughHole", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"}]`,
+  filter: `Requirements: Design an analog filter circuit 'RC Low-Pass 1.59kHz' operating on power rails [GND] using verified components: R1 (RC0603FR-071KL, Device:R, pins 1,2), C1 (GRM188R71H104KA93D, Device:C, pins 1,2). Connect VIN to R1[1]; VOUT_FILT to R1[2], C1[1]; GND to C1[2].
+CircuitSpec: {"domain": "analog_filter", "functional_blocks": ["rc_low_pass"], "constraints": {"cutoff_hz": 1591.55}}
+Verified Components: [{"ref": "R1", "mpn": "RC0603FR-071KL", "kicad_symbol": "Device:R", "pins": ["1", "2"], "footprint": "Resistor_SMD:R_0603_1608Metric"}, {"ref": "C1", "mpn": "GRM188R71H104KA93D", "kicad_symbol": "Device:C", "pins": ["1", "2"], "footprint": "Capacitor_SMD:C_0603_1608Metric"}]`
+};
+
+function loadPreset(key) {
+  document.getElementById('prompt-input').value = PRESETS[key] || '';
+}
+
+function clearChat() {
+  document.getElementById('chat-stream').innerHTML = '';
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function pollStatus() {
+  try {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+    const badge = document.getElementById('model-badge');
+    const info = document.getElementById('hw-info');
+    if (data.status === 'ready') {
+      badge.className = 'badge ready';
+      badge.textContent = 'Ready';
+      document.getElementById('send-btn').disabled = false;
+    } else if (data.status === 'error') {
+      badge.className = 'badge error';
+      badge.textContent = 'Error';
+    } else {
+      badge.className = 'badge loading';
+      badge.textContent = 'Loading...';
+      document.getElementById('send-btn').disabled = true;
+    }
+    info.textContent = `${data.model_path} | Adapter: ${data.adapter_path}` + (data.error ? ` | Error: ${data.error}` : '');
+  } catch (e) {}
+}
+
+async function refreshFiles() {
+  const res = await fetch('/api/files');
+  const data = await res.json();
+  const container = document.getElementById('files-list');
+  container.innerHTML = '';
+
+  const allItems = [
+    ...data.compiled_projects.map(p => ({ title: p.name + ' (KiCad Project)', path: p.dir, files: p.files, kind: 'kicad' })),
+    ...data.skidl_outputs.map(f => ({ title: f.name + ' (SKiDL)', path: f.path, files: [f.path], kind: 'skidl' }))
+  ];
+  if (allItems.length === 0) {
+    container.innerHTML = '<div class="sub-info">No generated or compiled files yet.</div>';
+    return;
+  }
+  for (const item of allItems) {
+    const card = document.createElement('div');
+    card.className = 'file-card';
+    const fileButtons = item.files.map(fp => {
+      const fname = fp.split(/[\\/]/).pop();
+      return `<button class="btn-ghost" onclick='viewFile(${JSON.stringify(fp)})'>${escapeHtml(fname)}</button>`;
+    }).join('');
+    card.innerHTML = `
+      <div class="file-name">${escapeHtml(item.title)}</div>
+      <div class="file-path">${escapeHtml(item.path)}</div>
+      <div class="file-actions">
+        <button class="btn-ghost" onclick='copyText(${JSON.stringify(item.path)})'>Copy Path</button>
+        <button class="btn-ghost" onclick='openFolder(${JSON.stringify(item.path)})'>Open Folder</button>
+        ${fileButtons}
+      </div>
+    `;
+    container.appendChild(card);
+  }
+}
+
+async function copyText(txt) {
+  await navigator.clipboard.writeText(txt);
+}
+
+async function openFolder(path) {
+  await fetch('/api/open-folder', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ path })
+  });
+}
+
+async function viewFile(path) {
+  const res = await fetch('/api/read-file', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ path })
+  });
+  const data = await res.json();
+  document.getElementById('modal-title').textContent = path;
+  document.getElementById('modal-content').textContent = data.content || data.error || '';
+  document.getElementById('modal-backdrop').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').style.display = 'none';
+}
+
+function appendMessage(role, htmlBody) {
+  const stream = document.getElementById('chat-stream');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="msg-role"><span>${role}</span></div>${htmlBody}`;
+  stream.appendChild(div);
+  stream.scrollTop = stream.scrollHeight;
+  return div;
+}
+
+async function saveAndCompile(skidlPath, codeText, targetBox) {
+  targetBox.style.display = 'block';
+  await fetch('/api/save-file', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ path: skidlPath, content: codeText })
+  });
+  await compileSkidl(skidlPath, targetBox);
+}
+
+async function compileSkidl(skidlPath, targetBox) {
+  targetBox.innerHTML = '<span style="color:#d29922;">Compiling SKiDL -> KiCad (.net + .kicad_pcb + DRC)...</span>';
+  const res = await fetch('/api/compile', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ skidl_file: skidlPath })
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    targetBox.innerHTML = `<span style="color:#f85149;">Compile failed:</span><pre style="margin-top:6px;">${escapeHtml(data.error || '')}</pre>`;
+  } else {
+    const r = data.result;
+    const schPreview = r.sch_svg
+      ? `<div style="flex:1;min-width:260px;"><div class="section-title">Schematic Preview (.kicad_sch)</div><div style="background:#fff;border-radius:6px;padding:6px;text-align:center;"><img src="/api/svg?path=${encodeURIComponent(r.sch_svg)}" style="max-width:100%;max-height:240px;" /></div></div>`
+      : '';
+    const pcbPreview = r.pcb_svg
+      ? `<div style="flex:1;min-width:260px;"><div class="section-title">PCB Layout Preview (.kicad_pcb)</div><div style="background:#0b0e14;border:1px solid #30363d;border-radius:6px;padding:6px;text-align:center;"><img src="/api/svg?path=${encodeURIComponent(r.pcb_svg)}" style="max-width:100%;max-height:240px;" /></div></div>`
+      : '';
+    targetBox.innerHTML = `
+      <div style="color:#3fb950;font-weight:600;margin-bottom:8px;">Compiled Full KiCad Project (${r.component_count} components, ${r.net_count} nets)</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;">${schPreview}${pcbPreview}</div>
+      <div class="file-path">SCH: ${escapeHtml(r.kicad_sch || '')}</div>
+      <div class="file-path">NET: ${escapeHtml(r.netlist_file || '')}</div>
+      <div class="file-path">PCB: ${escapeHtml(r.kicad_pcb || '')}</div>
+      <div class="file-path">PRO: ${escapeHtml(r.kicad_pro || '')}</div>
+      <div class="file-path">ERC: ${escapeHtml((r.erc && r.erc.status) || 'UNCHECKED')} (${(r.erc && r.erc.error_count) || 0} errors, ${(r.erc && r.erc.warning_count) || 0} warnings)</div>
+      <div class="file-path">DRC: ${escapeHtml((r.drc && r.drc.status) || 'UNCHECKED')} (${(r.drc && r.drc.error_count) || 0} errors, ${(r.drc && r.drc.warning_count) || 0} warnings)</div>
+      <div class="file-actions" style="margin-top:8px;">
+        <button class="btn-ghost" onclick='openFolder(${JSON.stringify(r.kicad_pro)})'>Open KiCad Project Folder</button>
+        <button class="btn-ghost" onclick='viewFile(${JSON.stringify(r.kicad_sch)})'>View .kicad_sch</button>
+        <button class="btn-ghost" onclick='viewFile(${JSON.stringify(r.netlist_file)})'>View .net</button>
+        <button class="btn-ghost" onclick='viewFile(${JSON.stringify(r.kicad_pcb)})'>View .kicad_pcb</button>
+        <button class="btn-ghost" onclick='viewFile(${JSON.stringify(r.erc && r.erc.report_path)})'>View ERC JSON</button>
+        <button class="btn-ghost" onclick='viewFile(${JSON.stringify(r.drc && r.drc.report_path)})'>View DRC JSON</button>
+      </div>
+    `;
+  }
+  refreshFiles();
+}
+
+async function sendPrompt() {
+  const inp = document.getElementById('prompt-input');
+  const prompt = inp.value.trim();
+  if (!prompt) return;
+
+  const autoCompile = document.getElementById('auto-compile').checked;
+  const maxTokens = parseInt(document.getElementById('max-tokens').value || '512', 10);
+
+  appendMessage('user', `<div style="font-size:13px;white-space:pre-wrap;">${escapeHtml(prompt)}</div>`);
+  inp.value = '';
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+
+  const pending = appendMessage('assistant', '<div style="color:#d29922;font-size:13px;">Generating SKiDL circuit on GPU...</div>');
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ prompt, max_new_tokens: maxTokens })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      pending.innerHTML = `<div class="msg-role"><span>assistant</span></div><div style="color:#f85149;">Error: ${escapeHtml(data.error)}</div>`;
+      return;
+    }
+    const cboxId = 'cbox_' + Date.now();
+    const editId = 'edit_' + Date.now();
+    pending.innerHTML = `
+      <div class="msg-role"><span>assistant</span><span>Saved: ${escapeHtml(data.skidl_file)}</span></div>
+      <textarea id="${editId}" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:220px;background:#0b0e14;">${escapeHtml(data.output)}</textarea>
+      <div class="msg-actions">
+        <button class="btn-ghost" onclick='copyText(document.getElementById("${editId}").value)'>Copy Code</button>
+        <button class="btn-ghost" onclick='openFolder(${JSON.stringify(data.skidl_file)})'>Open File Location</button>
+        <button class="btn" onclick='saveAndCompile(${JSON.stringify(data.skidl_file)}, document.getElementById("${editId}").value, document.getElementById("${cboxId}"))'>Save &amp; Compile to KiCad</button>
+      </div>
+      <div id="${cboxId}" class="compile-box" style="display:${autoCompile ? 'block' : 'none'};"></div>
+    `;
+    refreshFiles();
+    if (autoCompile) {
+      await compileSkidl(data.skidl_file, document.getElementById(cboxId));
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+setInterval(pollStatus, 2500);
+pollStatus();
+refreshFiles();
+</script>
+</body>
+</html>

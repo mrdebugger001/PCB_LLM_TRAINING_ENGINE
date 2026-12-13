@@ -1,0 +1,5 @@
+benchmark_path: "../PCB_DATA_ENGINE/data/datasets/evaluation/evaluation.jsonl"
+max_new_tokens: 512
+temperature: 0.0
+do_sample: false
+adoption_min_improvement_pct: 5.0

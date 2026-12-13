@@ -1,0 +1,27 @@
+qlora:
+  enabled: true
+  bits: 4
+  quant_type: nf4
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+
+training:
+  learning_rate: 0.0002
+  epochs: 1
+  batch_size: 1
+  gradient_accumulation_steps: 8
+  gradient_checkpointing: true
+  max_sequence_length: 1536
+  packing: false
+  seed: 42
+  mixed_precision: auto
+  lr_scheduler_type: cosine
+  save_steps: 10
+  logging_steps: 5
+  early_stopping_patience: 3

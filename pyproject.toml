@@ -1,0 +1,50 @@
+[project]
+name = "pcb-llm-training-engine"
+version = "0.1.0"
+description = "Autonomous PCB Design AI — QLoRA SFT Training, Evaluation, and Adapter Packaging Engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+    "psutil>=5.9",
+    "numpy>=1.26,<3.0",
+    "pandas>=2.2",
+    "pyarrow>=16.0",
+    "datasets>=2.19",
+    "torch>=2.6,<2.12",
+    "transformers>=4.45",
+    "peft>=0.12",
+    "trl>=0.11",
+    "accelerate>=0.34",
+    "bitsandbytes>=0.45",
+    "tensorboard>=2.17",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+pcbtrain = "src.cli.main:app"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

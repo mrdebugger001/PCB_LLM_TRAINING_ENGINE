@@ -1,0 +1,21 @@
+profile: limited_local_gpu
+require_cuda: false
+prefer_bf16: true
+fallback_fp16: true
+min_free_vram_gb: 6.0
+min_free_disk_gb: 10.0
+profiles:
+  limited_local_gpu:
+    max_sequence_length: 1536
+    per_device_train_batch_size: 1
+    gradient_accumulation_steps: 8
+    gradient_checkpointing: true
+    eval_steps: 50
+    dataloader_num_workers: 0
+  larger_gpu:
+    max_sequence_length: 2048
+    per_device_train_batch_size: 4
+    gradient_accumulation_steps: 4
+    gradient_checkpointing: true
+    eval_steps: 25
+    dataloader_num_workers: 2

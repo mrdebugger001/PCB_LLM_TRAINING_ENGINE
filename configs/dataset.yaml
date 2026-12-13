@@ -1,0 +1,10 @@
+task: circuit_generation
+data_engine_root: "../PCB_DATA_ENGINE"
+train_manifest: null
+validation_manifest: null
+test_manifest: null
+domain_ratio: 0.70
+general_ratio: 0.30
+readiness_mode: PILOT_TRAINING
+main_training_min_examples: 3000
+pilot_training_min_examples: 100

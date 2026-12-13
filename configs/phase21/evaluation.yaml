@@ -1,0 +1,13 @@
+phase: "21"
+circuit_benchmark_path: "../PCB_DATA_ENGINE/data/datasets/evaluation/evaluation.jsonl"
+board_benchmark_path: "../PCB_DATA_ENGINE/data/datasets/v3_boards/sealed_board_benchmark/sealed_board_benchmark.jsonl"
+baseline_adapter: "adapters/PCB_LLM_RELEASE_v1/model/adapter"
+candidate_adapter: "adapters/PCB_LLM_PHASE21_MAIN_SFT/model/adapter"
+max_new_tokens_circuit: 1024
+max_new_tokens_board: 1024
+temperature: 0.0
+do_sample: false
+gate_rules:
+  require_improve_skidl_compile: true
+  require_improve_erc_pass: true
+  require_no_component_regression: true

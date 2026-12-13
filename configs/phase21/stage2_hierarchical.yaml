@@ -1,0 +1,28 @@
+stage: "stage2_hierarchical"
+run_id: "phase21_stage2_hierarchical"
+init_adapter_name: "PCB_LLM_PHASE21_STAGE1"
+output_adapter_name: "PCB_LLM_PHASE21_STAGE2"
+dataset_dir: "data/phase21/stage2_hierarchical"
+max_sequence_length: 1536
+micro_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 0.00008
+lr_scheduler: "cosine"
+warmup_ratio: 0.08
+weight_decay: 0.01
+max_grad_norm: 1.0
+epochs: 1
+max_steps: 320
+eval_steps: 10
+save_steps: 10
+eval_max_samples: 20
+early_stopping_patience: 4
+seed: 42
+task_weights:
+  task_a_board_spec: 1.0
+  task_b_power_tree: 1.0
+  task_c_signal_map: 1.0
+  task_e_hierarchical_schematic: 1.0
+  task_f_layout_constraints: 1.0
+foundation_replay_ratio: 0.15
+max_oversample_factor: 4

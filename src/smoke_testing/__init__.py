@@ -1,0 +1,1 @@
+"""Training smoke test package."""

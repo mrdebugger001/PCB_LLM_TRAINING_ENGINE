@@ -1,0 +1,37 @@
+phase: "21"
+release_name: "PCB_LLM_PHASE21_MAIN_SFT"
+baseline_release: "PCB_LLM_RELEASE_v1"
+model:
+  model_id: "unsloth/DeepSeek-R1-0528-Qwen3-8B-bnb-4bit"
+  hf_revision: "6115346c3f9243e44d9fcf2737ff78ec59d535b2"
+  local_files_only: true
+  use_4bit: true
+  quant_type: "nf4"
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+hardware:
+  target_gpu: "NVIDIA GeForce RTX 4060 Laptop GPU"
+  vram_gb: 8.0
+  min_free_vram_gb: 4.0
+  vram_high_watermark_ratio: 0.94
+  micro_batch_size: 1
+  gradient_checkpointing: true
+  precision: "bf16"
+  optimizer: "paged_adamw_8bit"
+dataset:
+  min_stage1_eligible: 3000
+  min_v3_unique_boards: 150
+  include_general_mix: false
+  hold_out_tasks:
+    - "task_g_design_review_repair"
+  short_context_max_tokens: 1536
+  optional_context_max_tokens: 2048
+  long_context_max_tokens: 4096
+seed: 42

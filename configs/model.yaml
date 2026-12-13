@@ -1,0 +1,9 @@
+model_path: "unsloth/DeepSeek-R1-0528-Qwen3-8B-bnb-4bit"
+ollama_models_dir: "C:/Users/rudra/.ollama/models"
+ollama_model_tag: "hf.co/unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF:Q4_K_XL"
+upstream_bf16_checkpoint: "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+model_revision: null
+model_format: auto
+tokenizer_path: null
+chat_template: auto
+trust_remote_code: false
